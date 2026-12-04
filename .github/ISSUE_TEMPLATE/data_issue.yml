@@ -1,0 +1,21 @@
+name: Data issue in the source extract
+description: A new defect in Iowa's published files that the audit does not catch yet.
+labels: [data-quality]
+body:
+  - type: textarea
+    id: defect
+    attributes:
+      label: What is wrong in the source data?
+      description: Which files, months or columns, and how you noticed.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A query or a few example rows (no personal data).
+  - type: textarea
+    id: rule
+    attributes:
+      label: Proposed rule
+      description: How a new check in sql/06_data_quality.sql should detect it, and how to treat it.

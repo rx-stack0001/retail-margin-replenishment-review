@@ -1,0 +1,66 @@
+# Data-quality report
+{% if m.synthetic %}
+> **Synthetic demo data.** These results come from generated test data with defects planted on purpose, not from Iowa.
+{% endif %}
+Built on {{ m.built_on | day }} from **{{ m.quality.raw_lines | num }} raw order lines** published by the {{ m.source.publisher }} ({{ m.source.years | join(", ") }} extracts, data through {{ m.data_through | day }}).
+
+**Result:** {{ m.quality.rules_total }} rules ran. {{ m.quality.rules_passed }} passed, {{ m.quality.rules_with_issues }} found issues that the pipeline treats, and {{ m.quality.rules_info }} are informational. The three data-contract rules (DQ03, DQ04, DQ21) passed; if any fails, the build stops.
+
+## Headline issues
+
+{% set q = m.quality -%}
+{% if q.duplicate_lines -%}
+1. **Duplicate lines:** {{ q.duplicate_lines | num }} lines ({{ q.duplicate_share | pct }}) repeat another line exactly, worth {{ q.duplicate_sales | money }}. {{ q.cross_file_share | pct(3) }} of them repeat a line already published in another export part{% if q.overlap_files %}, and {{ q.overlap_files }} part{{ "s" if q.overlap_files != 1 else "" }} hold {{ q.overlap_share_of_cross_file | pct(2) }} of those{% endif %}. The other {{ q.within_file_duplicate_lines | num }} repeat a line within the same file; some may be genuine repeat lines on one invoice, but nothing in the data tells them apart, so they are removed too. A naive sum overstates sales by {{ q.naive_overstatement | pct }}, and {{ q.worst_month | month }} by {{ q.worst_month_overstatement | pct(0) }}.
+{% else -%}
+1. **Duplicate lines:** none found.
+{% endif -%}
+{% if q.unpriced_through -%}
+2. **Price fields missing:** state cost and retail price are blank from {{ q.unpriced_from | month }} to {{ q.unpriced_through | month }} ({{ q.unpriced_share | pct }} of lines).
+{% else -%}
+2. **Price fields missing:** no month is without price fields ({{ q.unpriced_share | pct }} of lines lack them).
+{% endif -%}
+{% if q.price_incident_months -%}
+3. **Rounding incident:** in {{ q.price_incident_months | month_list }}, prices are rounded to whole dollars ({{ q.price_incident_lines | num }} lines, {{ q.price_incident_sales | money }}). The months are found by a whole-dollar test, not hard-coded.{% if q.volume_truncated_months %} Reported liters are truncated to whole liters in {{ q.volume_truncated_months | month_list }}, so volume is recomputed from bottles and bottle size.{% endif %}
+{% else -%}
+3. **Rounding incident:** no month fails the whole-dollar price test.
+{% endif -%}
+{% if q.invoice_id_reuse_from -%}
+4. **Invoice IDs change meaning:** from {{ q.invoice_id_reuse_from | month }}, one invoice_id covers every line of an invoice, so it can no longer key a line. Lines are keyed by a hash of every field instead.
+{% else -%}
+4. **Invoice IDs:** every line has its own invoice_id in every month.
+{% endif -%}
+{% if q.price_conflicts == 0 -%}
+5. **Pricing law holds:** with healthy price fields, the markup is exactly {{ q.observed_markup | pct(0) }} on {{ q.share_at_fifty_percent_markup | pct(2) }} of lines, and no item is priced differently for two stores on the same day.
+{% else -%}
+5. **Pricing:** with healthy price fields, the markup is {{ q.observed_markup | pct(0) }} on {{ q.share_at_fifty_percent_markup | pct(2) }} of lines, but {{ q.price_conflicts | num }} lines show an item priced differently for two stores on the same day.
+{% endif %}
+## All rules
+
+| Rule | Check | Lines checked | Lines failing | Share | Dollars involved | Severity | Status | Treatment |
+|---|---|---:|---:|---:|---:|---|---|---|
+{% for r in dq -%}
+| {{ r.rule_id }} | {{ r.rule_name | md }} | {{ r.rows_checked | num }} | {{ r.rows_failed | num }} | {{ r.share_failed | pct(2) }} | {{ r.dollars_affected | money }} | {{ r.severity }} | {{ r.status }} | {{ r.treatment | md }} |
+{% endfor %}
+## Duplicates by export file
+
+| File | Duplicate lines | Duplicate sales | First order date | Last order date |
+|---|---:|---:|---|---|
+{% for d in duplicates -%}
+| `{{ d.source_file | md }}` | {{ d.duplicate_rows | num }} | {{ d.duplicate_sales | money }} | {{ d.first_order_date | iso }} | {{ d.last_order_date | iso }} |
+{% endfor %}
+## Field health by month (months with price fields)
+
+| Month | Lines | Whole-dollar retail | Total = bottles × list | Whole-liter volume | Price fields | Volume fields |
+|---|---:|---:|---:|---:|---|---|
+{% for h in health -%}
+| {{ h.order_month | month }} | {{ h.line_count | num }} | {{ h.share_whole_dollar_retail | pct }} | {{ h.share_total_matches_list | pct }} | {{ h.share_whole_liters | pct }} | {{ "healthy" if h.is_price_reliable else "**rounded**" }} | {{ "**truncated**" if h.is_volume_truncated else "healthy" }} |
+{% endfor %}
+## Control totals
+
+| Year | Raw lines | Duplicates | Clean lines | Fact lines | Net sales | Fact ties to clean |
+|---|---:|---:|---:|---:|---:|---|
+{% for c in totals -%}
+| {{ c.order_year }} | {{ c.raw_lines | num }} | {{ c.duplicate_lines | num }} | {{ c.clean_lines | num }} | {{ c.fact_lines | num }} | {{ c.clean_sales | money }} | {{ "yes" if c.fact_ties_to_clean else "**no**" }} |
+{% endfor %}
+---
+*Generated by `retail-review build` from the rules in `sql/06_data_quality.sql`. Data: State of Iowa, {{ m.source.licence }}.*

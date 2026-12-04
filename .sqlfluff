@@ -1,0 +1,30 @@
+[sqlfluff]
+dialect = duckdb
+templater = raw
+max_line_length = 100
+# The SQL is executed as-is by DuckDB; variables are read with getvariable(), not templated.
+exclude_rules = ambiguous.column_count, structure.column_order
+
+[sqlfluff:indentation]
+indent_unit = space
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+# CAST reads as syntax rather than a function call, so it stays upper case like other keywords.
+ignore_words = CAST
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = upper
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = upper
+
+[sqlfluff:rules:aliasing.table]
+aliasing = explicit
+
+[sqlfluff:rules:aliasing.column]
+aliasing = explicit

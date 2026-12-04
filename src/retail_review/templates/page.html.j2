@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Retail Sales, Margin &amp; Replenishment Review</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+{% include "_style.css.j2" %}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="toolbar" aria-label="Report links">
+    <a href="index.html">← Report</a>
+    <a href="memo.html">Recommendation memo</a>
+    <a href="data-quality.html">Data-quality report</a>
+    <button id="theme-toggle" type="button">Dark theme</button>
+  </nav>
+  {% if synthetic %}
+  <p class="banner"><strong>Synthetic demo data.</strong> These numbers come from generated test data, not from Iowa.</p>
+  {% endif %}
+  <article class="doc">
+  {{ body }}
+  </article>
+</div>
+<script>
+{% include "_script.js.j2" %}
+</script>
+</body>
+</html>

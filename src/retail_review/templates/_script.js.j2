@@ -1,0 +1,134 @@
+(() => {
+  "use strict";
+  const tip = document.createElement("div");
+  tip.className = "tooltip";
+  tip.setAttribute("role", "status");
+  document.body.appendChild(tip);
+
+  // Values lead, labels follow; every string goes in through textContent, never innerHTML.
+  function render(title, rows) {
+    tip.replaceChildren();
+    if (title) {
+      const t = document.createElement("div");
+      t.className = "t-title";
+      t.textContent = title;
+      tip.appendChild(t);
+    }
+    for (const row of rows) {
+      const line = document.createElement("div");
+      line.className = "t-row";
+      if (row.color) {
+        const key = document.createElement("span");
+        key.className = "key-line";
+        key.style.borderTopColor = row.color;
+        line.appendChild(key);
+      }
+      const value = document.createElement("strong");
+      value.textContent = row.value;
+      line.appendChild(value);
+      if (row.name) {
+        const name = document.createElement("span");
+        name.className = "t-name";
+        name.textContent = row.name;
+        line.appendChild(name);
+      }
+      tip.appendChild(line);
+    }
+  }
+
+  function place(x, y) {
+    tip.style.display = "block";
+    const box = tip.getBoundingClientRect();
+    const left = Math.min(x + 14, window.innerWidth - box.width - 8);
+    const top = y - box.height - 12 < 8 ? y + 16 : y - box.height - 12;
+    tip.style.left = `${Math.max(8, left)}px`;
+    tip.style.top = `${top}px`;
+  }
+
+  function hide() {
+    tip.style.display = "none";
+  }
+
+  for (const el of document.querySelectorAll(".mark[data-tip-label]")) {
+    const rows = [{ value: el.dataset.tipValue }];
+    const title = el.dataset.tipLabel;
+    el.addEventListener("pointerenter", (e) => { render(title, rows); place(e.clientX, e.clientY); });
+    el.addEventListener("pointermove", (e) => place(e.clientX, e.clientY));
+    el.addEventListener("pointerleave", hide);
+    el.addEventListener("focus", () => {
+      const r = el.getBoundingClientRect();
+      render(title, rows);
+      place(r.left + r.width / 2, r.top);
+    });
+    el.addEventListener("blur", hide);
+  }
+
+  for (const zone of document.querySelectorAll(".hover-zone")) {
+    const data = JSON.parse(zone.dataset.series);
+    const svg = zone.ownerSVGElement;
+    const cross = svg.querySelector(".crosshair");
+    let index = data.xs.length - 1;
+
+    function nearest(x) {
+      let best = 0;
+      for (let i = 1; i < data.xs.length; i += 1) {
+        if (Math.abs(data.xs[i] - x) < Math.abs(data.xs[best] - x)) best = i;
+      }
+      return best;
+    }
+
+    function show(i, clientX, clientY) {
+      index = i;
+      cross.setAttribute("x1", data.xs[i]);
+      cross.setAttribute("x2", data.xs[i]);
+      cross.setAttribute("visibility", "visible");
+      const rows = data.series
+        .filter((s) => s.values[i] !== null)
+        .map((s) => ({ value: s.values[i], name: s.name, color: s.color }));
+      render(data.labels[i], rows);
+      place(clientX, clientY);
+    }
+
+    function toScreen(i) {
+      const pt = svg.createSVGPoint();
+      pt.x = data.xs[i];
+      pt.y = data.top;
+      const s = pt.matrixTransform(svg.getScreenCTM());
+      return [s.x, s.y];
+    }
+
+    zone.addEventListener("pointermove", (e) => {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      const local = pt.matrixTransform(svg.getScreenCTM().inverse());
+      show(nearest(local.x), e.clientX, e.clientY);
+    });
+    zone.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hide(); });
+    zone.addEventListener("focus", () => { const [x, y] = toScreen(index); show(index, x, y); });
+    zone.addEventListener("blur", () => { cross.setAttribute("visibility", "hidden"); hide(); });
+    zone.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const next = Math.max(0, Math.min(data.xs.length - 1, index + (e.key === "ArrowRight" ? 1 : -1)));
+      const [x, y] = toScreen(next);
+      show(next, x, y);
+    });
+  }
+
+  const toggle = document.getElementById("theme-toggle");
+  if (toggle) {
+    const root = document.documentElement;
+    const label = () => {
+      const dark = root.dataset.theme === "dark" ||
+        (!root.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      toggle.textContent = dark ? "Light theme" : "Dark theme";
+      return dark;
+    };
+    label();
+    toggle.addEventListener("click", () => {
+      root.dataset.theme = label() ? "light" : "dark";
+      label();
+    });
+  }
+})();

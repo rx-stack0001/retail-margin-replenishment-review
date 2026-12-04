@@ -1,0 +1,227 @@
+{
+  "project_version": "1.0.0",
+  "synthetic": false,
+  "built_on": "2026-12-02",
+  "data_from": "2023-01-02",
+  "data_through": "2026-11-30",
+  "last_complete_month": "2026-11-01",
+  "ttm_label": "Dec 2025 to Nov 2026",
+  "prior_ttm_label": "Dec 2024 to Nov 2025",
+  "abc_a_share": 0.8,
+  "abc_b_share": 0.95,
+  "source": {
+    "publisher": "Iowa Department of Revenue, Alcohol & Tax Operations Division, Alcohol Operations Bureau",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "years": [
+      2023,
+      2024,
+      2025,
+      2026
+    ]
+  },
+  "quality": {
+    "raw_lines": 11473795,
+    "clean_lines": 9964748,
+    "duplicate_lines": 1509047,
+    "duplicate_share": 0.1315211749904892,
+    "duplicate_sales": 264018307.57000002,
+    "naive_overstatement": 0.15580703165899976,
+    "cross_file_duplicate_lines": 1509018,
+    "cross_file_share": 0.9999807825733724,
+    "overlap_files": 3,
+    "overlap_file_names": [
+      "iowa_liquor_sales_2023_1260_rows_part_0005.csv",
+      "iowa_liquor_sales_2024_1261_rows_part_0005.csv",
+      "iowa_liquor_sales_2025_1262_rows_part_0005.csv"
+    ],
+    "overlap_share_of_cross_file": 1.0,
+    "within_file_duplicate_lines": 29,
+    "worst_month": "2025-12-01",
+    "worst_month_overstatement": 1.000241591643387,
+    "rules_total": 21,
+    "rules_passed": 7,
+    "rules_with_issues": 9,
+    "rules_info": 5,
+    "months": 47,
+    "months_price_unusable": 33,
+    "unpriced_from": "2023-01-01",
+    "unpriced_through": "2025-06-01",
+    "unpriced_share": 0.6466857967707763,
+    "price_incident_months": [
+      "2025-11-01",
+      "2025-12-01",
+      "2026-01-01"
+    ],
+    "price_incident_lines": 624817,
+    "price_incident_sales": 104904818.04,
+    "volume_truncated_lines": 406073,
+    "volume_truncated_months": [
+      "2025-11-01",
+      "2025-12-01",
+      "2026-01-01"
+    ],
+    "invoice_id_reuse_from": "2025-09-01",
+    "returns_lines": 10837,
+    "returns_sales": -1610533.36,
+    "observed_markup": 0.5,
+    "share_at_fifty_percent_markup": 0.9996440286145697,
+    "price_conflicts": 0
+  },
+  "annual_net_sales": {
+    "2023": 446070662.52,
+    "2024": 447235413.62,
+    "2025": 424814286.01,
+    "2026": 376400769.27
+  },
+  "ttm": {
+    "net_sales": 418057839.27,
+    "gross_margin": 139519218.38666672,
+    "margin_rate": 0.33373185545399886,
+    "imputed_margin_share": 0.16776694004833645,
+    "bottles": 30193186.0,
+    "active_skus": 5061,
+    "order_lines": 2488117.0,
+    "split_case_share": 0.3610646123152569
+  },
+  "abc": {
+    "A": {
+      "skus": 648,
+      "sku_share": 0.12803793716656786,
+      "margin": 111639633.1766667,
+      "margin_share": 0.8001738718695091,
+      "sales": 334618207.03999996
+    },
+    "B": {
+      "skus": 1279,
+      "sku_share": 0.2527168543766054,
+      "margin": 20907107.24666667,
+      "margin_share": 0.14985109211782022,
+      "sales": 62559088.39
+    },
+    "C": {
+      "skus": 3134,
+      "sku_share": 0.6192452084568267,
+      "margin": 6972477.963333334,
+      "margin_share": 0.04997503601267068,
+      "sales": 20880543.840000004
+    }
+  },
+  "long_tail": {
+    "candidate_skus": 978,
+    "candidate_sku_share": 0.19324244220509781,
+    "margin_at_risk": 488511.2199999996,
+    "margin_at_risk_share": 0.0035013901715398622,
+    "sales_at_risk": 1467602.01,
+    "order_lines": 3198,
+    "order_line_share": 0.0012853093323183756,
+    "max_stores": 10,
+    "max_weeks": 13,
+    "excluded_groups": [
+      "Packages & special orders"
+    ],
+    "one_off_excluded": 41,
+    "one_off_excluded_margin": 157889.28,
+    "one_off_skus_ttm": 76,
+    "scenarios": [
+      {
+        "substitution_rate": 0.0,
+        "net_margin_lost": 488511.2199999996,
+        "breakeven_cost_per_sku": 499.50022494887486
+      },
+      {
+        "substitution_rate": 0.5,
+        "net_margin_lost": 244255.6099999998,
+        "breakeven_cost_per_sku": 249.75011247443743
+      },
+      {
+        "substitution_rate": 0.8,
+        "net_margin_lost": 97702.2439999999,
+        "breakeven_cost_per_sku": 99.90004498977495
+      }
+    ]
+  },
+  "pvm": {
+    "prior": 424354183.6900002,
+    "volume": -10065026.58126578,
+    "mix": -4178566.78131783,
+    "price": -1686462.9274165034,
+    "new_skus": 17248659.69,
+    "discontinued_skus": -7614947.819999993,
+    "current": 418057839.2700006,
+    "change": -6296344.419999599,
+    "change_share": -0.01483747459551199,
+    "largest_effect": "New SKUs",
+    "largest_effect_amount": 17248659.69
+  },
+  "forecast": {
+    "folds": 3,
+    "months_per_fold": 4,
+    "total_wape_ets": 0.04231780082680587,
+    "total_wape_naive": 0.028292022320770712,
+    "total_champion": "Seasonal naive",
+    "groups_scored": 10,
+    "groups_ets_wins": 4,
+    "next_months": [
+      {
+        "month": "2026-12-01",
+        "forecast": 41657070.0,
+        "lower": 40060445.4205453,
+        "upper": 43253694.5794547
+      },
+      {
+        "month": "2027-01-01",
+        "forecast": 28563067.04,
+        "lower": 27468307.01725533,
+        "upper": 29657827.06274467
+      },
+      {
+        "month": "2027-02-01",
+        "forecast": 30138437.41,
+        "lower": 28983296.879109018,
+        "upper": 31293577.940890983
+      }
+    ],
+    "next_total": 100358574.44999999
+  },
+  "replenishment": {
+    "skus": 50,
+    "lead_time_weeks": 2.0,
+    "service_level": 0.95,
+    "safety_stock_value": 1931717.0598357327,
+    "median_cv": 0.38206727337627355
+  },
+  "volatility": {
+    "steadiest_group": "Vodka",
+    "steadiest_cv": 1.1749688536130847,
+    "most_erratic_group": "Packages & special orders",
+    "most_erratic_cv": 3.480358488713226,
+    "top_split_group": "Packages & special orders",
+    "top_split_share": 0.6345897893071495
+  },
+  "accounts": {
+    "independent_share": 0.3889066763199606,
+    "top_chain": "Hy-Vee",
+    "top_chain_share": 0.3000153761474997,
+    "top_chain_growth": -0.02328569227124566,
+    "top3_named_share": 0.44399066108678453
+  },
+  "timings_seconds": {
+    "load": 18.8,
+    "01_stage_order_lines.sql": 23.3,
+    "02_dedupe_order_lines.sql": 29.6,
+    "03_field_health.sql": 2.1,
+    "04_dimensions.sql": 3.4,
+    "05_fact_order_lines.sql": 8.1,
+    "06_data_quality.sql": 8.7,
+    "07_control_totals.sql": 0.8,
+    "08_sku_performance.sql": 0.5,
+    "09_long_tail.sql": 0.0,
+    "10_order_volatility.sql": 0.5,
+    "11_demand_series.sql": 0.1,
+    "12_price_volume_mix.sql": 0.1,
+    "13_key_accounts.sql": 0.1,
+    "forecast": 4.3,
+    "total": 103.1
+  }
+}

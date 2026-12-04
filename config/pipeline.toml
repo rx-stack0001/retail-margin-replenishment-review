@@ -1,0 +1,54 @@
+# Pipeline configuration.
+#
+# Every analysis parameter lives here so a reviewer can change one value and rebuild.
+# Values marked "assumption" are judgment calls, not facts from the data; they are
+# repeated on the Inputs sheet of the Excel model and in the report's methodology notes.
+
+[source]
+# Iowa Data Hub yearly extracts. The endpoint returns a ZIP of CSV parts.
+download_url = "https://idh-be.iowa.gov/api/v1/datasets/{dataset_id}/rows.csv"
+landing_url = "https://data.iowa.gov/catalog/dataset/{dataset_id}"
+publisher = "Iowa Department of Revenue, Alcohol & Tax Operations Division, Alcohol Operations Bureau"
+licence = "CC BY 4.0"
+licence_url = "https://creativecommons.org/licenses/by/4.0/"
+
+[source.datasets]
+# calendar year = Iowa Data Hub dataset id. Each year is a separate dataset: add the new year's id
+# here when Iowa publishes it (the id is in the dataset page's URL).
+2023 = 1260
+2024 = 1261
+2025 = 1262
+2026 = 1263
+
+[paths]
+# Relative paths resolve against the project root (the folder that holds config/).
+raw_dir = "data/raw"
+warehouse = "data/warehouse.duckdb"
+reports_dir = "reports"
+site_dir = "site"
+exports_dir = "exports"
+
+[analysis]
+ttm_months = 12                 # trailing window for margin, assortment and volatility work
+abc_a_share = 0.80              # cumulative margin share that closes class A
+abc_b_share = 0.95              # cumulative margin share that closes class B; the rest is C
+long_tail_max_stores = 10       # assumption: a delisting candidate is ordered by <= this many stores...
+long_tail_max_weeks = 13        # assumption: ...in <= this many of the window's weeks
+long_tail_excluded_groups = ["Packages & special orders"]  # assumption: low velocity by design
+# Single-barrel store picks are one-off purchases, not carried SKUs, so they are never delisting
+# candidates either. Case-insensitive regular expression on the item description.
+one_off_item_pattern = "BUY THE BARREL|\\bBTB\\b|PRIVATE BARREL|BARREL SELECT|BARREL PICK|STORE PICK"
+substitution_rates = [0.0, 0.5, 0.8]  # assumption: share of delisted demand that moves to other SKUs
+price_rounding_threshold = 0.90 # a month whose priced lines are >= 90% whole-dollar is flagged unreliable
+
+[replenishment]
+lead_time_weeks = 2.0           # assumption: supplier lead time into the state warehouse
+service_level = 0.95            # assumption: target cycle service level
+top_n_skus = 50                 # A-class SKUs listed in the reorder-policy table
+
+[forecast]
+holdout_months = 4              # months forecast at each backtest origin
+cv_folds = 3                    # rolling origins; 3 x 4 months scores a full year, peak included
+horizon_months = 3              # months forecast after the last complete month
+season_length = 12
+interval = 0.80                 # band = this quantile of backtest absolute % errors

@@ -1,0 +1,73 @@
+# Memo: assortment, replenishment and data trust
+{% if m.synthetic %}
+> **Synthetic demo data.** Every number in this memo comes from generated test data, not from Iowa. Run the pipeline on the real files for real results.
+{% endif %}
+**To:** Director, Category Management & Supply Planning *(fictional role; this is a portfolio project)*\
+**From:** Ryan Xian, Analyst\
+**Date:** {{ m.built_on | day }}\
+**Data:** Iowa wholesale spirits orders, {{ m.data_from | day }} to {{ m.data_through | day }}. Trailing window: {{ m.ttm_label }}.
+
+## Bottom line
+
+Licensees bought **{{ m.ttm.net_sales | money }}** of spirits from the state in {{ m.ttm_label }}, {{ m.pvm.change_share | trend }} on the prior twelve months, for an estimated **{{ m.ttm.gross_margin | money }}** wholesale margin. Margin is concentrated: **{{ m.abc.A.sku_share | pct(0) }} of SKUs earn {{ m.abc.A.margin_share | pct(0) }} of it**, while {{ m.long_tail.candidate_skus | num }} slow SKUs ({{ m.long_tail.candidate_sku_share | pct(0) }} of the catalog) earn {{ m.long_tail.margin_at_risk_share | pct(2) }}. The published extract can't be used as is: it repeats **{{ m.quality.duplicate_lines | num }} lines worth {{ m.quality.duplicate_sales | money }}**, and its price fields are blank or rounded in {{ m.quality.months_price_unusable }} of its {{ m.quality.months }} months.
+
+## Recommendations
+
+### 1. Fix the published extract before anyone reports from it
+
+- **Why:** summing the files as published overstates sales by {{ m.quality.naive_overstatement | pct }} overall and counts {{ m.quality.worst_month | month }} {{ "twice" if m.quality.worst_month_overstatement > 0.95 else "partly twice" }}.{% if m.quality.unpriced_through %} Cost and retail prices are blank from {{ m.quality.unpriced_from | month }} to {{ m.quality.unpriced_through | month }}.{% endif %}{% if m.quality.price_incident_months %} They are rounded to whole dollars in {{ m.quality.price_incident_months | month_list }}.{% endif %}
+- **Effect:** removes {{ m.quality.duplicate_sales | money }} of phantom sales and makes the trailing year's margin measurable.
+- **Confidence:** high. Every removed line matches another on all 23 columns, and the rounding incident is detected month by month from the data.
+- **Next step:** send the Iowa Data Hub team the duplicates-by-file table and the incident months from the data-quality report, then rerun this pipeline when they republish.
+
+### 2. Put the slowest SKUs up for delisting review
+
+- **Why:** {{ m.long_tail.candidate_skus | num }} class-C SKUs were ordered by no more than {{ m.long_tail.max_stores }} stores, in no more than {{ m.long_tail.max_weeks }} weeks, in {{ m.ttm_label }}. Together they earned {{ m.long_tail.margin_at_risk | money }} ({{ m.long_tail.margin_at_risk_share | pct(2) }} of margin) on {{ m.long_tail.order_lines | num }} order lines.{% if m.long_tail.one_off_excluded %} Another {{ m.long_tail.one_off_excluded | num }} slow SKUs ({{ m.long_tail.one_off_excluded_margin | money }} of margin) are single-barrel store picks, which are bought once by design, so they are left off the list, as are {{ m.long_tail.excluded_groups | join(" and ") | lower }}.{% endif %}
+{%- set mid = m.long_tail.scenarios[(m.long_tail.scenarios | length) // 2] %}
+- **Effect:** if {{ mid.substitution_rate | pct(0) }} of their demand moves to other SKUs, the state gives up {{ mid.net_margin_lost | money }} a year. Delisting pays off if carrying one of these SKUs costs more than **{{ mid.breakeven_cost_per_sku | money }} a year** (catalog upkeep, a warehouse slot, slow-moving stock).
+- **Confidence:** medium. The substitution rate and carrying cost are assumptions, so the list is a starting point, not a decision.
+- **Next step:** get the per-SKU carrying cost from the warehouse team, then pilot with the bottom quarter of the list.
+
+### 3. Set reorder points for the {{ m.replenishment.skus }} most profitable SKUs
+
+- **Why:** statewide weekly demand for class-A SKUs swings: the median coefficient of variation is {{ m.replenishment.median_cv | num(2) }}.
+- **Effect:** {{ m.replenishment.safety_stock_value | money }} of safety stock at cost covers a {{ m.replenishment.service_level | pct(0) }} cycle service level with a {{ m.replenishment.lead_time_weeks | num(0) }}-week supplier lead time.
+- **Confidence:** medium. The lead time is an assumption; the demand statistics are measured.
+- **Next step:** replace the assumed lead time with supplier-specific lead times and rerun.
+
+### 4. Plan the next quarter on {{ "\"same month last year\"" if m.forecast.total_champion == "Seasonal naive" else "the ETS model" }}
+
+{% if m.forecast.total_champion == "Seasonal naive" -%}
+- **Why:** in a 12-month rolling backtest, same month last year missed total sales by {{ m.forecast.total_wape_naive | pct }} (WAPE). The best exponential-smoothing model missed by {{ m.forecast.total_wape_ets | pct }}. Each category group is planned on its own champion; ETS won in {{ m.forecast.groups_ets_wins }} of {{ m.forecast.groups_scored }}.
+{%- else -%}
+- **Why:** in a 12-month rolling backtest, the exponential-smoothing model missed total sales by {{ m.forecast.total_wape_ets | pct }} (WAPE), against {{ m.forecast.total_wape_naive | pct }} for same month last year. Each category group is planned on its own champion; ETS won in {{ m.forecast.groups_ets_wins }} of {{ m.forecast.groups_scored }}.
+{%- endif %}
+- **Effect:** expected sales of {% for f in m.forecast.next_months %}{{ f.forecast | money }} in {{ f.month | month }}{{ ", " if not loop.last else "" }}{% endfor %}, {{ m.forecast.next_total | money }} in total. The 80% band is about ±{{ ((m.forecast.next_months[0].upper / m.forecast.next_months[0].forecast) - 1) | pct }}.
+- **Confidence:** medium to high for the total; lower for small category groups.
+- **Next step:** rescore every month as data arrives, and add a promotions calendar before trying richer models.
+
+### 5. Measure what split cases cost
+
+- **Why:** {{ m.ttm.split_case_share | pct(0) }} of order lines split a case. The share is highest in {{ m.volatility.top_split_group }} ({{ m.volatility.top_split_share | pct(0) }}).
+- **Effect:** not yet quantified, because the state's handling cost per split case isn't public.
+- **Confidence:** low.
+- **Next step:** get the handling cost per split case from the warehouse operator, then estimate what a case-only minimum or a split-case fee would save.
+
+## What the numbers do and don't say
+
+- These are stores' orders from the state, not consumer sales at the till.
+- Margin is the state's markup, not a retailer's profit. The markup is exactly {{ m.quality.observed_markup | pct(0) }} on {{ m.quality.share_at_fifty_percent_markup | pct(2) }} of lines with healthy price fields, so margin moves in proportion to sales. Assortment decisions should therefore weigh carrying and handling cost, not margin rate.
+{% if m.ttm.imputed_margin_share > 0 -%}
+- {{ m.ttm.imputed_margin_share | pct }} of the trailing year's margin is imputed, because price fields are missing or rounded on some of its lines.
+{% endif -%}
+- There's no inventory, lead-time or promotion data, so the replenishment policy is illustrative.
+
+## Definitions
+
+- **Net sales:** the invoice total licensees paid the state; returns are negative.
+- **Gross margin:** net sales minus bottles × state cost. Where prices are missing or rounded, cost is net sales ÷ (1 + the observed markup).
+- **ABC classes:** SKUs ranked by margin. A covers the first {{ m.abc_a_share | pct(0) }} of margin, B the next {{ (m.abc_b_share - m.abc_a_share) | pct(0) }}, and C the rest.
+- **WAPE:** sum of absolute forecast errors ÷ sum of actual sales.
+
+---
+*Data: {% if m.synthetic %}synthetic test data in the shape of the State of Iowa's extract{% else %}State of Iowa, {{ m.source.licence }}{% endif %}. Independent analysis, not affiliated with the State of Iowa. Every number above is generated from `reports/metrics.json` by the pipeline. Prepared with AI assistance.*

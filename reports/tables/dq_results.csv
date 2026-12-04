@@ -1,0 +1,22 @@
+rule_id,dimension,rule_name,rows_checked,rows_failed,share_failed,dollars_affected,severity,status,treatment
+DQ01,Uniqueness,Exact duplicate lines,11473795,1509047,0.131521,2.64018e+08,high,issue,Removed: one copy of each identical line is kept. duplicate_lines_by_file shows the export files they came from.
+DQ02,Uniqueness,Invoice ID shared by several lines,9964748,3081078,0.309198,5.14086e+08,info,info,From September 2025 the source reuses invoice_id across the lines of an invoice. Lines are keyed by a hash of every field instead.
+DQ03,Completeness,"Required field missing (date, store, item, bottles, sales)",9964748,0,0,0,high,pass,Data contract: the pipeline stops if any line fails.
+DQ04,Validity,Value present but unreadable as its type,9964748,0,0,0,high,pass,Data contract: the pipeline stops if any line fails.
+DQ05,Completeness,Category missing,9964748,26,2.6092e-06,66135.3,low,issue,Kept and grouped as Unclassified.
+DQ06,Conformity,Category code missing from the category-group mapping,9964748,0,0,0,medium,pass,Shown as Unmapped. Add the code to seeds/category_groups.csv.
+DQ07,Completeness,Store ZIP code or county missing,9964748,5809,0.000582955,1.30783e+06,low,issue,Kept; location shown as Unknown.
+DQ08,Validity,Returns and credits (RINV invoices or zero/negative bottles),9964748,10837,0.00108753,-1.61053e+06,info,info,"Kept in net sales. Left out of order counts, volatility and demand statistics."
+DQ09,Completeness,State cost or retail price missing,9964748,6444061,0.646686,1.09628e+09,medium,issue,"Cost imputed at the markup observed in healthy months. Margin analysis uses the most recent twelve months, where prices exist."
+DQ10,Accuracy,Price fields rounded to whole dollars (source incident),9964748,624817,0.0627027,1.04905e+08,high,issue,"Months flagged by the whole-dollar test: Nov 2025, Dec 2025, Jan 2026. Cost is imputed from the invoice total for those months."
+DQ11,Accuracy,Reported liters differ from bottles x bottle size (truncated),9964748,406073,0.040751,4.25175e+07,medium,issue,Liters are recomputed from bottles and bottle size for every line.
+DQ12,Consistency,Invoice total differs from bottles x list price (healthy months),2893491,48894,0.0168979,234205,low,issue,Invoice total kept as revenue; the gap is treated as discounts and surcharges.
+DQ13,Validity,Retail price below state cost (healthy months),2893491,0,0,0,high,pass,None expected: the state marks up its cost.
+DQ14,Consistency,Markup differs from the standard markup (healthy months),2893491,1030,0.000355971,175026,info,info,Kept. The law allows a higher markup on selected kinds of liquor if the average stays within 50%.
+DQ15,Consistency,Same item and day priced differently across stores (healthy months),2893491,0,0,0,medium,pass,None expected: the state must charge every licensee the same price.
+DQ16,Consistency,Item changes category or vendor over time,9964748,1054367,0.10581,2.32561e+08,low,issue,936 items affected. SKU-level analysis uses each item's latest category and vendor.
+DQ17,Consistency,Store number used with more than one store name,9964748,766957,0.076967,1.07949e+08,low,issue,164 stores affected. The latest name is used.
+DQ18,Consistency,Category code renamed during the period,9964748,538506,0.0540411,8.0372e+07,info,info,4 codes renamed. Latest name used; codes roll up through seeds/category_groups.csv.
+DQ19,Timeliness,Order date outside the year of its source file,9964748,0,0,0,medium,pass,Kept under its order date.
+DQ20,Validity,Unusually large order line (above the 99.99th percentile of bottles),9964748,994,9.97516e-05,2.2051e+07,info,info,Kept and flagged for review.
+DQ21,Timeliness,Order date in the future,9964748,0,0,0,high,pass,Data contract: the pipeline stops if any line fails.

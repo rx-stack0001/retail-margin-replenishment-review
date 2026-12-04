@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in the pipeline, report or workbook is wrong.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command you ran and the full error or the wrong number.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `uv run retail-review --version`.
+  - type: dropdown
+    id: data
+    attributes:
+      label: Data
+      options:
+        - Real Iowa extracts (retail-review fetch)
+        - Synthetic demo data (retail-review demo)
+    validations:
+      required: true

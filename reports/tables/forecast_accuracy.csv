@@ -1,0 +1,23 @@
+category_group,model,wape,mape,bias,is_champion
+All categories,ETS,0.0423178,0.043234,0.00197374,False
+All categories,Seasonal naive,0.028292,0.029785,0.0150609,True
+Brandy,ETS,0.0490854,0.0486025,-0.0124352,True
+Brandy,Seasonal naive,0.0665148,0.067454,0.0362307,False
+Cocktails & RTD,ETS,0.0718742,0.0748704,0.0178008,True
+Cocktails & RTD,Seasonal naive,0.0848078,0.0950441,0.0430397,False
+Gin,ETS,0.062964,0.0649275,-0.0124306,False
+Gin,Seasonal naive,0.060261,0.0650288,0.013708,True
+Liqueurs & schnapps,ETS,0.0351519,0.0354698,-0.00149302,True
+Liqueurs & schnapps,Seasonal naive,0.0490396,0.0486387,-0.0127596,False
+Neutral & specialty spirits,ETS,0.0367104,0.0369972,0.0222321,True
+Neutral & specialty spirits,Seasonal naive,0.0715438,0.0723205,0.0547701,False
+Packages & special orders,ETS,0.186372,0.175384,-0.000367179,False
+Packages & special orders,Seasonal naive,0.141023,0.211059,0.109211,True
+Rum,ETS,0.105476,0.100675,0.0427867,False
+Rum,Seasonal naive,0.081641,0.078244,0.0317447,True
+Tequila & mezcal,ETS,0.0917526,0.0933139,0.037993,False
+Tequila & mezcal,Seasonal naive,0.0772348,0.0787616,0.0358525,True
+Vodka,ETS,0.0430899,0.0432571,0.0107307,False
+Vodka,Seasonal naive,0.0255398,0.0257848,0.0199383,True
+Whiskey,ETS,0.0492951,0.0490593,-0.0104116,False
+Whiskey,Seasonal naive,0.0452694,0.0460588,0.000717688,True

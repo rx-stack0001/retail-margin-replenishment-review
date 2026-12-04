@@ -1,0 +1,78 @@
+// DAX measures for the Power BI model built from `retail-review export-powerbi`.
+// Table and column names match the Parquet files in exports/powerbi/.
+// Mark dim_date as the date table (Table tools > Mark as date table > calendar_date) first:
+// the time-intelligence measures below depend on it.
+//
+// Status: written for this model but NOT yet tested in Power BI Desktop (see powerbi/README.md).
+
+// ---------------------------------------------------------------- base measures
+Net Sales = SUM ( fact_order_lines[net_sales] )
+
+Gross Margin = SUM ( fact_order_lines[gross_margin] )
+
+Margin % = DIVIDE ( [Gross Margin], [Net Sales] )
+
+Bottles = SUM ( fact_order_lines[bottles] )
+
+Order Lines =
+CALCULATE ( COUNTROWS ( fact_order_lines ), fact_order_lines[is_return] = FALSE () )
+
+Split-case Lines =
+CALCULATE (
+    COUNTROWS ( fact_order_lines ),
+    fact_order_lines[is_return] = FALSE (),
+    fact_order_lines[is_split_case] = TRUE ()
+)
+
+Split-case Share = DIVIDE ( [Split-case Lines], [Order Lines] )
+
+Active SKUs = DISTINCTCOUNT ( fact_order_lines[item_number] )
+
+Stores Ordering = DISTINCTCOUNT ( fact_order_lines[store_number] )
+
+// Share of margin whose cost was imputed because the price fields were blank or rounded.
+Imputed Margin Share =
+DIVIDE (
+    CALCULATE ( [Gross Margin], fact_order_lines[cost_basis] = "imputed" ),
+    [Gross Margin]
+)
+
+// ---------------------------------------------------------------- time intelligence
+Net Sales PY =
+CALCULATE ( [Net Sales], DATEADD ( dim_date[calendar_date], -1, YEAR ) )
+
+Net Sales YoY % = DIVIDE ( [Net Sales] - [Net Sales PY], [Net Sales PY] )
+
+// Trailing twelve months ending at the last date in the current filter context.
+Net Sales TTM =
+CALCULATE (
+    [Net Sales],
+    DATESINPERIOD ( dim_date[calendar_date], MAX ( dim_date[calendar_date] ), -12, MONTH )
+)
+
+Gross Margin TTM =
+CALCULATE (
+    [Gross Margin],
+    DATESINPERIOD ( dim_date[calendar_date], MAX ( dim_date[calendar_date] ), -12, MONTH )
+)
+
+// ---------------------------------------------------------------- assortment
+// Uses the pipeline's own ABC classes (sku_performance), so Power BI and the report agree.
+Class A SKUs =
+CALCULATE ( COUNTROWS ( sku_performance ), sku_performance[abc_class] = "A" )
+
+Class A Margin Share =
+DIVIDE (
+    CALCULATE ( SUM ( sku_performance[gross_margin] ), sku_performance[abc_class] = "A" ),
+    SUM ( sku_performance[gross_margin] )
+)
+
+Delisting Candidates = COUNTROWS ( long_tail_candidates )
+
+Margin at Risk = SUM ( long_tail_candidates[gross_margin] )
+
+// ---------------------------------------------------------------- data quality
+Rules With Issues =
+CALCULATE ( COUNTROWS ( dq_results ), dq_results[status] = "issue" )
+
+Lines Failing = SUM ( dq_results[rows_failed] )

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Sales, Margin &amp; Replenishment Review</title>
+<meta name="description" content="Data-quality audit, margin concentration, long-tail assortment, replenishment and forecasting on Iowa's public wholesale liquor orders.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+{% include "_style.css.j2" %}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Retail Sales, Margin &amp; Replenishment Review</h1>
+  <p class="subtitle">Iowa wholesale spirits orders, {{ m.data_from | day }} to {{ m.data_through | day }}. Trailing window: {{ m.ttm_label }}. Built {{ m.built_on | day }}.</p>
+  <nav class="toolbar" aria-label="Report links">
+    <a href="memo.html">Recommendation memo</a>
+    <a href="data-quality.html">Data-quality report</a>
+    <a href="downloads/retail_margin_replenishment_model.xlsx">Excel model</a>
+    <a href="data/">Result tables (CSV)</a>
+    {% if repository_url %}<a href="{{ repository_url }}">Source code</a>{% endif %}
+    <button id="theme-toggle" type="button">Dark theme</button>
+  </nav>
+  {% if synthetic %}
+  <p class="banner"><strong>Synthetic demo data.</strong> These numbers come from generated test data, not from Iowa. Run the pipeline on the real files to see real results.</p>
+  {% endif %}
+</header>
+
+<div class="kpis">
+  <div class="tile"><div class="label">Wholesale net sales, trailing year</div><div class="value">{{ m.ttm.net_sales | money }}</div><div class="delta">{{ m.pvm.change_share | trend }} on the prior year</div></div>
+  <div class="tile"><div class="label">Estimated wholesale margin</div><div class="value">{{ m.ttm.gross_margin | money }}</div><div class="delta">{{ m.ttm.margin_rate | pct }} of net sales</div></div>
+  <div class="tile"><div class="label">SKUs earning 80% of margin</div><div class="value">{{ m.abc.A.sku_share | pct(0) }}</div><div class="delta">{{ m.abc.A.skus | num }} of {{ m.ttm.active_skus | num }} active SKUs</div></div>
+  <div class="tile"><div class="label">Duplicate lines removed</div><div class="value">{{ m.quality.duplicate_lines | compact }}</div><div class="delta">{{ m.quality.duplicate_share | pct }} of raw lines, {{ m.quality.duplicate_sales | money }}</div></div>
+  <div class="tile"><div class="label">Forecast error, 12-month backtest</div><div class="value">{{ (m.forecast.total_wape_naive if m.forecast.total_champion == "Seasonal naive" else m.forecast.total_wape_ets) | pct }}</div><div class="delta">WAPE of the champion: {{ m.forecast.total_champion | lower }}</div></div>
+</div>
+
+<section id="data-trust">
+  {% if m.quality.duplicate_lines %}
+  <h2>{{ m.quality.duplicate_share | pct }} of the published lines are exact duplicates, so every number here starts from a cleaned copy</h2>
+  {% else %}
+  <h2>Every number here starts from an audited copy of the published extract</h2>
+  {% endif %}
+  <p class="lead">{{ m.quality.duplicate_lines | num }} lines ({{ m.quality.duplicate_share | pct }}) repeat another line exactly. Summing the files as published would overstate sales by {{ m.quality.naive_overstatement | pct }}, and {{ m.quality.worst_month | month }} by {{ m.quality.worst_month_overstatement | pct(0) }}. {{ m.quality.rules_total }} data-quality rules run on every build; {{ m.quality.rules_passed }} pass, {{ m.quality.rules_with_issues }} find issues the pipeline treats, and {{ m.quality.rules_info }} are informational.</p>
+  <figure>
+    <figcaption>Monthly net sales: as published vs de-duplicated</figcaption>
+    <div class="note-line">$ millions. The gaps are the duplicate lines.</div>
+    <div class="legend"><span><i class="key-line" style="border-top-color:var(--series-2)"></i>As published</span><span><i class="key-line" style="border-top-color:var(--series-1)"></i>De-duplicated</span></div>
+    {{ charts.raw_vs_clean }}
+    <details><summary>Table view</summary>
+      <table><thead><tr><th>Month</th><th class="num">As published</th><th class="num">De-duplicated</th><th class="num">Overstatement</th></tr></thead><tbody>
+      {% for r in tables.raw_vs_clean %}<tr><td>{{ r.month_start | month }}</td><td class="num">{{ r.raw_sales | money }}</td><td class="num">{{ r.clean_sales | money }}</td><td class="num">{{ r.overstatement | pct }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </figure>
+  <figure>
+    <figcaption>Price fields by month</figcaption>
+    <div class="note-line">{% if m.quality.unpriced_through %}Cost and retail price are missing until {{ m.quality.unpriced_through | month }}. {% endif %}{% if m.quality.price_incident_months %}They are rounded to whole dollars in {{ m.quality.price_incident_months | month_list }}. {% endif %}Months are classified by a whole-dollar test, not by hand.</div>
+    <div class="legend"><span><i class="key-box" style="background:var(--good)"></i>Healthy</span><span><i class="key-box" style="background:var(--critical)"></i>Rounded to whole dollars</span><span><i class="key-box" style="background:var(--neutral)"></i>Missing</span></div>
+    {{ charts.price_health }}
+    <details><summary>Table view</summary>
+      <table><thead><tr><th>Month</th><th>Price fields</th><th class="num">Lines</th></tr></thead><tbody>
+      {% for r in tables.price_health %}<tr><td>{{ r.month }}</td><td>{{ r.status_label }}</td><td class="num">{{ r.lines | num }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </figure>
+  <details class="table-card rules">
+    <summary>All {{ m.quality.rules_total }} data-quality rules and how each is treated</summary>
+    <table>
+      <thead><tr><th>Rule</th><th>Check</th><th class="num">Lines failing</th><th class="num">Dollars involved</th><th>Status</th><th>Treatment</th></tr></thead>
+      <tbody>
+      {% for r in tables.dq %}
+        <tr><td>{{ r.rule_id }}</td><td>{{ r.rule_name }}</td><td class="num">{{ r.rows_failed | num }}</td><td class="num">{{ r.dollars_affected | money }}</td>
+        <td><span class="status {{ r.status }}"><i aria-hidden="true">{{ {"pass": "✓", "issue": "!", "info": "i"}[r.status] }}</i>{{ {"pass": "Pass", "issue": "Issue treated", "info": "Info"}[r.status] }}</span></td><td>{{ r.treatment }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</section>
+
+<section id="concentration">
+  <h2>{{ m.abc.A.sku_share | pct(0) }} of SKUs earn {{ m.abc.A.margin_share | pct(0) }} of wholesale margin</h2>
+  <p class="lead">SKUs are ranked by margin over {{ m.ttm_label }}. Class A ({{ m.abc.A.skus | num }} SKUs) covers the first {{ m.abc_a_share | pct(0) }} of margin, class B ({{ m.abc.B.skus | num }}) the next {{ (m.abc_b_share - m.abc_a_share) | pct(0) }}, and class C ({{ m.abc.C.skus | num }}) the last {{ (1 - m.abc_b_share) | pct(0) }}. Because Iowa's markup is {{ m.quality.observed_markup | pct(0) }} on {{ m.quality.share_at_fifty_percent_markup | pct(2) }} of lines, margin moves in proportion to sales.</p>
+  <div class="grid-2">
+    <figure>
+      <figcaption>Cumulative share of margin by share of SKUs</figcaption>
+      <div class="note-line">SKUs ranked from highest to lowest margin.</div>
+      {{ charts.concentration }}
+      <details><summary>Table view</summary>
+        <table><thead><tr><th>Class</th><th class="num">SKUs</th><th class="num">Share of SKUs</th><th class="num">Margin</th><th class="num">Share of margin</th></tr></thead><tbody>
+        {% for cls in ["A", "B", "C"] %}<tr><td>{{ cls }}</td><td class="num">{{ m.abc[cls].skus | num }}</td><td class="num">{{ m.abc[cls].sku_share | pct }}</td><td class="num">{{ m.abc[cls].margin | money }}</td><td class="num">{{ m.abc[cls].margin_share | pct }}</td></tr>{% endfor %}
+        </tbody></table>
+      </details>
+    </figure>
+    <figure>
+      <figcaption>Gross margin by category group</figcaption>
+      <div class="note-line">{{ m.ttm_label }}, $ millions, with share of total. Unclassified lines are in the audit above.</div>
+      {{ charts.margin_by_group }}
+      <details><summary>Table view</summary>
+        <table><thead><tr><th>Category group</th><th class="num">Net sales</th><th class="num">Gross margin</th><th class="num">Share</th></tr></thead><tbody>
+        {% for r in tables.margin_by_group %}<tr><td>{{ r.category_group }}</td><td class="num">{{ r.net_sales | money }}</td><td class="num">{{ r.gross_margin | money }}</td><td class="num">{{ r.share | pct }}</td></tr>{% endfor %}
+        </tbody></table>
+      </details>
+    </figure>
+  </div>
+</section>
+
+<section id="long-tail">
+  <h2>{{ m.long_tail.candidate_skus | num }} slow SKUs make up {{ m.long_tail.candidate_sku_share | pct(0) }} of the catalog and earn {{ m.long_tail.margin_at_risk_share | pct(2) }} of margin</h2>
+  <p class="lead">Candidates are class-C SKUs ordered by no more than {{ m.long_tail.max_stores }} stores in no more than {{ m.long_tail.max_weeks }} weeks. {{ m.long_tail.excluded_groups | join(" and ") }} are excluded{% if m.long_tail.one_off_excluded %}, and so are {{ m.long_tail.one_off_excluded | num }} single-barrel store picks ({{ m.long_tail.one_off_excluded_margin | money }} of margin), which are bought once by design{% endif %}. {% set mid = m.long_tail.scenarios[(m.long_tail.scenarios | length) // 2] %}If {{ mid.substitution_rate | pct(0) }} of their demand moves to other SKUs, delisting all of them gives up {{ mid.net_margin_lost | money }} a year, so it pays if carrying one costs more than {{ mid.breakeven_cost_per_sku | money }} a year.</p>
+  <div class="table-card">
+    <table>
+      <caption class="table-title">Net margin given up per year ($), by store threshold and substitution rate</caption>
+      <thead><tr><th>At most this many stores</th>{% for rate in sensitivity.rates %}<th class="num">{{ rate | pct(0) }} substitution</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in sensitivity.rows %}<tr><td>{{ row.threshold }}{% if row.threshold == m.long_tail.max_stores %} (default){% endif %}</td>{% for v in row["values"] %}<td class="num">{{ v | money }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="grid-2">
+    <figure>
+      <figcaption>Delisting candidates by category group</figcaption>
+      <div class="note-line">Number of SKUs, with their trailing-year margin.</div>
+      {{ charts.tail_by_group }}
+      <details><summary>Table view</summary>
+        <table><thead><tr><th>Category group</th><th class="num">SKUs</th><th class="num">Margin</th></tr></thead><tbody>
+        {% for r in tables.tail_by_group %}<tr><td>{{ r.category_group }}</td><td class="num">{{ r.skus | num }}</td><td class="num">{{ r.gross_margin | money }}</td></tr>{% endfor %}
+        </tbody></table>
+      </details>
+    </figure>
+    <div class="table-card">
+      <table>
+        <caption class="table-title">Largest candidates by margin</caption>
+        <thead><tr><th>Item</th><th class="num">Stores</th><th class="num">Weeks</th><th class="num">Margin</th></tr></thead>
+        <tbody>{% for r in tables.tail %}<tr><td>{{ r.item_label }}</td><td class="num">{{ r.stores_ordering }}</td><td class="num">{{ r.weeks_with_orders }}</td><td class="num">{{ r.gross_margin | money }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="bridge">
+  <h2>Sales were {{ m.pvm.change_share | trend }}; the largest single effect was {{ m.pvm.largest_effect[:1] | lower }}{{ m.pvm.largest_effect[1:] }} ({{ m.pvm.largest_effect_amount | signed_money }})</h2>
+  <p class="lead">Comparing {{ m.ttm_label }} with {{ m.prior_ttm_label }}: volume {{ m.pvm.volume | signed_money }}, mix {{ m.pvm.mix | signed_money }}, price {{ m.pvm.price | signed_money }}, new SKUs {{ m.pvm.new_skus | signed_money }} and discontinued SKUs {{ m.pvm.discontinued_skus | signed_money }}.</p>
+  <figure>
+    <figcaption>Price-volume-mix bridge</figcaption>
+    <div class="note-line">$ millions. The axis starts above zero (marked on the total bars) so the changes stay readable.</div>
+    <div class="legend"><span><i class="key-box" style="background:var(--total)"></i>Total</span><span><i class="key-box" style="background:var(--pos)"></i>Increase</span><span><i class="key-box" style="background:var(--neg)"></i>Decrease</span></div>
+    {{ charts.bridge }}
+    <details><summary>Table view</summary>
+      <table><thead><tr><th>Step</th><th class="num">Amount</th></tr></thead><tbody>
+      {% for r in tables.bridge %}<tr><td>{{ r.step }}</td><td class="num">{{ r.amount | money }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </figure>
+</section>
+
+<section id="forecast">
+  <h2>{% if m.forecast.total_champion == "Seasonal naive" %}"Same month last year" beat the exponential-smoothing model, so it sets the plan{% else %}The exponential-smoothing model beat "same month last year" and sets the plan{% endif %}</h2>
+  <p class="lead">Each model was scored on {{ m.forecast.folds }} rolling {{ m.forecast.months_per_fold }}-month backtests covering the last year. Total-level WAPE: seasonal naive {{ m.forecast.total_wape_naive | pct }}, ETS {{ m.forecast.total_wape_ets | pct }}. ETS won in {{ m.forecast.groups_ets_wins }} of {{ m.forecast.groups_scored }} category groups. The next three months: {{ m.forecast.next_total | money }}.</p>
+  <figure>
+    <figcaption>Monthly net sales and the champion forecast</figcaption>
+    <div class="note-line">$ millions. Shaded band: 80% of backtest errors.</div>
+    <div class="legend"><span><i class="key-line" style="border-top-color:var(--series-1)"></i>Actual</span><span><i class="key-line dashed" style="border-top-color:var(--series-2)"></i>Forecast ({{ m.forecast.total_champion | lower }})</span></div>
+    {{ charts.forecast }}
+    <details><summary>Table view</summary>
+      <table><thead><tr><th>Month</th><th class="num">Forecast</th><th class="num">Lower</th><th class="num">Upper</th></tr></thead><tbody>
+      {% for f in m.forecast.next_months %}<tr><td>{{ f.month | month }}</td><td class="num">{{ f.forecast | money }}</td><td class="num">{{ f.lower | money }}</td><td class="num">{{ f.upper | money }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </figure>
+  <div class="table-card">
+    <table>
+      <caption class="table-title">Backtest error (WAPE) by category group</caption>
+      <thead><tr><th>Category group</th><th class="num">ETS</th><th class="num">Seasonal naive</th><th>Champion</th></tr></thead>
+      <tbody>{% for r in tables.accuracy %}<tr><td>{{ r.category_group }}</td><td class="num">{{ r.ets | pct }}</td><td class="num">{{ r.naive | pct }}</td><td>{{ r.champion }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+
+<section id="replenishment">
+  <h2>{{ m.replenishment.safety_stock_value | money }} of safety stock protects the {{ m.replenishment.skus }} most profitable SKUs</h2>
+  <p class="lead">Reorder point = mean weekly demand × lead time + safety stock, with safety stock = z × weekly standard deviation × √lead time. Assumptions: {{ m.replenishment.lead_time_weeks | num(0) }}-week lead time, {{ m.replenishment.service_level | pct(0) }} cycle service level. {{ m.volatility.steadiest_group }} orders are the steadiest by store (median coefficient of variation {{ m.volatility.steadiest_cv | num(2) }}); {{ m.volatility.most_erratic_group | lower }} the least ({{ m.volatility.most_erratic_cv | num(2) }}).</p>
+  <figure>
+    <figcaption>How erratically stores order each category</figcaption>
+    <div class="note-line">Median coefficient of variation of weekly bottles per store; higher is less predictable.</div>
+    {{ charts.volatility }}
+    <details><summary>Table view</summary>
+      <table><thead><tr><th>Category group</th><th class="num">Median CV</th><th class="num">Split-case share</th></tr></thead><tbody>
+      {% for r in tables.volatility %}<tr><td>{{ r.category_group }}</td><td class="num">{{ r.median_cv | num(2) }}</td><td class="num">{{ r.split_case_share | pct }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </figure>
+  <div class="table-card">
+    <table>
+      <caption class="table-title">Reorder policy for the top class-A SKUs (bottles; full list of {{ m.replenishment.skus }} in the Excel model and CSV)</caption>
+      <thead><tr><th>Item</th><th>Category group</th><th class="num">Mean / week</th><th class="num">SD / week</th><th class="num">Safety stock</th><th class="num">Reorder point</th><th class="num">Safety stock value</th></tr></thead>
+      <tbody>{% for r in tables.policy %}<tr><td>{{ r.item_label }}</td><td>{{ r.category_group }}</td><td class="num">{{ r.mean_weekly_bottles | num }}</td><td class="num">{{ r.sd_weekly_bottles | num }}</td><td class="num">{{ r.safety_stock_bottles | num }}</td><td class="num">{{ r.reorder_point_bottles | num }}</td><td class="num">{{ r.safety_stock_value | money }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+
+<section id="accounts">
+  <h2>Independent stores buy {{ m.accounts.independent_share | pct(0) }} of spirits; {{ m.accounts.top_chain }} is the largest chain at {{ m.accounts.top_chain_share | pct(0) }}</h2>
+  <p class="lead">Chains are matched from store names with the patterns in <code>seeds/chains.csv</code>. Growth compares {{ m.ttm_label }} with {{ m.prior_ttm_label }}.</p>
+  <figure>
+    <figcaption>Share of trailing-year net sales by account</figcaption>
+    <div class="note-line">Labels show share and year-over-year change.</div>
+    {{ charts.accounts }}
+    <details><summary>Table view</summary>
+      <table><thead><tr><th>Account</th><th class="num">Stores</th><th class="num">Net sales</th><th class="num">Share</th><th class="num">Growth</th></tr></thead><tbody>
+      {% for r in tables.accounts %}<tr><td>{{ r.chain }}</td><td class="num">{{ r.stores | num }}</td><td class="num">{{ r.net_sales | money }}</td><td class="num">{{ r.share_of_sales | pct }}</td><td class="num">{{ r.growth_label }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </figure>
+</section>
+
+<footer>
+  {% if synthetic %}
+  <p>Data: synthetic test data generated by <code>retail_review.synthetic</code> in the shape of the State of Iowa's extract, with its defects planted on purpose. Independent analysis, not affiliated with the State of Iowa.</p>
+  {% else %}
+  <p>Data: {{ m.source.publisher }}, Iowa Data Hub, licensed under <a href="{{ m.source.licence_url }}">{{ m.source.licence }}</a>. Orders are wholesale purchases by licensed stores, not consumer sales; margin is the state's markup, not a retailer's profit. Independent analysis, not affiliated with the State of Iowa.</p>
+  {% endif %}
+  <p>Every figure on this page is generated from <code>metrics.json</code> by the pipeline; nothing is typed by hand. Built with DuckDB, Python and plain SVG. Prepared with AI assistance.</p>
+</footer>
+</div>
+<script>
+{% include "_script.js.j2" %}
+</script>
+</body>
+</html>

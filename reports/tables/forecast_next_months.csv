@@ -1,0 +1,34 @@
+month_start,category_group,forecast,lower,upper,model,spec
+2026-12-01,All categories,4.16571e+07,4.00604e+07,4.32537e+07,Seasonal naive,same month last year
+2027-01-01,All categories,2.85631e+07,2.74683e+07,2.96578e+07,Seasonal naive,same month last year
+2027-02-01,All categories,3.01384e+07,2.89833e+07,3.12936e+07,Seasonal naive,same month last year
+2026-12-01,Brandy,1.2567e+06,1.17568e+06,1.33772e+06,ETS,"ETS(M,N,M)"
+2027-01-01,Brandy,899814,841805,957823,ETS,"ETS(M,N,M)"
+2027-02-01,Brandy,893424,835827,951022,ETS,"ETS(M,N,M)"
+2026-12-01,Cocktails & RTD,681457,607990,754923,ETS,"ETS(A,N,M)"
+2027-01-01,Cocktails & RTD,676676,603725,749627,ETS,"ETS(A,N,M)"
+2027-02-01,Cocktails & RTD,600567,535821,665313,ETS,"ETS(A,N,M)"
+2026-12-01,Gin,876134,787360,964908,Seasonal naive,same month last year
+2027-01-01,Gin,536708,482326,591090,Seasonal naive,same month last year
+2027-02-01,Gin,600652,539791,661513,Seasonal naive,same month last year
+2026-12-01,Liqueurs & schnapps,6.94678e+06,6.59235e+06,7.3012e+06,ETS,"ETS(M,N,M)"
+2027-01-01,Liqueurs & schnapps,5.72861e+06,5.43634e+06,6.02089e+06,ETS,"ETS(M,N,M)"
+2027-02-01,Liqueurs & schnapps,4.78135e+06,4.5374e+06,5.02529e+06,ETS,"ETS(M,N,M)"
+2026-12-01,Neutral & specialty spirits,598567,560101,637033,ETS,"ETS(M,N,M)"
+2027-01-01,Neutral & specialty spirits,478221,447489,508953,ETS,"ETS(M,N,M)"
+2027-02-01,Neutral & specialty spirits,445156,416549,473763,ETS,"ETS(M,N,M)"
+2026-12-01,Packages & special orders,1.96671e+06,1.13075e+06,2.80267e+06,Seasonal naive,same month last year
+2027-01-01,Packages & special orders,600270,345124,855416,Seasonal naive,same month last year
+2027-02-01,Packages & special orders,500275,287632,712919,Seasonal naive,same month last year
+2026-12-01,Rum,2.7368e+06,2.42008e+06,3.05352e+06,Seasonal naive,same month last year
+2027-01-01,Rum,2.19245e+06,1.93872e+06,2.44617e+06,Seasonal naive,same month last year
+2027-02-01,Rum,2.01432e+06,1.78121e+06,2.24743e+06,Seasonal naive,same month last year
+2026-12-01,Tequila & mezcal,3.68123e+06,3.17409e+06,4.18837e+06,Seasonal naive,same month last year
+2027-01-01,Tequila & mezcal,2.87639e+06,2.48013e+06,3.27266e+06,Seasonal naive,same month last year
+2027-02-01,Tequila & mezcal,2.90961e+06,2.50877e+06,3.31045e+06,Seasonal naive,same month last year
+2026-12-01,Vodka,7.28285e+06,6.99086e+06,7.57483e+06,Seasonal naive,same month last year
+2027-01-01,Vodka,6.50111e+06,6.24046e+06,6.76175e+06,Seasonal naive,same month last year
+2027-02-01,Vodka,6.471e+06,6.21156e+06,6.73043e+06,Seasonal naive,same month last year
+2026-12-01,Whiskey,1.52559e+07,1.44827e+07,1.6029e+07,Seasonal naive,same month last year
+2027-01-01,Whiskey,8.83286e+06,8.38521e+06,9.2805e+06,Seasonal naive,same month last year
+2027-02-01,Whiskey,1.09508e+07,1.03959e+07,1.15058e+07,Seasonal naive,same month last year

@@ -1,0 +1,10 @@
+source_file,duplicate_rows,repeated_from_other_files,duplicate_sales,first_order_date,last_order_date
+iowa_liquor_sales_2023_1260_rows_part_0005.csv,387646,387646,6.60644e+07,2023-11-11,2023-12-30
+iowa_liquor_sales_2024_1261_rows_part_0005.csv,628891,628891,1.12448e+08,2024-10-08,2024-12-31
+iowa_liquor_sales_2025_1262_rows_part_0003.csv,5,0,14965.1,2025-09-02,2025-10-07
+iowa_liquor_sales_2025_1262_rows_part_0004.csv,2,0,5032,2025-12-08,2025-12-18
+iowa_liquor_sales_2025_1262_rows_part_0005.csv,492481,492481,8.54788e+07,2025-10-24,2025-12-31
+iowa_liquor_sales_2026_1263_rows_part_0001.csv,1,0,5481,2026-03-26,2026-03-26
+iowa_liquor_sales_2026_1263_rows_part_0002.csv,12,0,1647.98,2026-06-12,2026-06-26
+iowa_liquor_sales_2026_1263_rows_part_0003.csv,1,0,33.75,2026-08-12,2026-08-12
+iowa_liquor_sales_2026_1263_rows_part_0004.csv,8,0,360,2026-11-19,2026-11-27

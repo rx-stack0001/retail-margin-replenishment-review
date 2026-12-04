@@ -1,0 +1,41 @@
+# Local hooks only: they run the exact tool versions pinned in uv.lock, so pre-commit and CI agree.
+# Install once with `uv run pre-commit install`.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: sqlfluff
+        name: sqlfluff lint
+        entry: uv run sqlfluff lint
+        language: system
+        files: ^sql/.*\.sql$
+      - id: mypy
+        name: mypy (strict)
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: actionlint
+        name: actionlint
+        entry: uv run actionlint
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$
+      - id: zizmor
+        name: zizmor
+        entry: uv run zizmor --offline
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$
+      - id: no-data-files
+        name: keep data files out of git
+        entry: raw data, warehouses and exports are rebuilt by the pipeline; do not commit them
+        language: fail
+        files: \.(duckdb|duckdb\.wal|parquet|zip)$
